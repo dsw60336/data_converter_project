@@ -131,6 +131,29 @@ def load_xml(file_path):
         print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
         sys.exit(1)
 
+def save_xml(data, file_path):
+    """
+    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie XML.
+    Wymaga opakowania danych w jeden znacznik nadrzędny, jeśli struktura tego nie posiada.
+    """
+    try:
+        # Zabezpieczenie struktury XML (wymagany dokładnie jeden węzeł główny)
+        if not isinstance(data, dict) or len(data) != 1:
+            xml_data = {'root': data}
+        else:
+            xml_data = data
+
+        with open(file_path, 'w', encoding='utf-8') as file:
+            # pretty=True dba o wizualne ułożenie i wcięcia znaczników w pliku
+            file.write(xmltodict.unparse(xml_data, pretty=True))
+    except IOError as e:
+        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
+        print(f"Szczegóły błędu: {e}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
+        sys.exit(1)
+
 def main():
     input_file, output_file = parse_arguments()
     print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
@@ -168,6 +191,10 @@ def main():
         elif output_ext.lower() in ['.yml', '.yaml']:
             print(f"[INFO] Rozpoznano plik wyjściowy jako YAML ({output_ext}). Rozpoczynam zapis...")
             save_yaml(data, output_file)
+            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
+        elif output_ext.lower() == '.xml':
+            print("[INFO] Rozpoznano plik wyjściowy jako XML. Rozpoczynam zapis...")
+            save_xml(data, output_file)
             print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
         else:
             print(f"[INFO] Funkcja zapisu dla formatu {output_ext} nie jest jeszcze zaimplementowana.")
