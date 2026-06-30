@@ -61,6 +61,21 @@ def load_json(file_path):
         print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
         sys.exit(1)
 
+def save_json(data, file_path):
+    """
+    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie JSON.
+    """
+    try:
+        with open(file_path, 'w', encoding='utf-8') as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+    except IOError as e:
+        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
+        print(f"Szczegóły błędu: {e}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
+        sys.exit(1)
+
 def main():
     input_file, output_file = parse_arguments()
     print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
@@ -68,6 +83,7 @@ def main():
     print(f"  - Plik wyjściowy: {output_file}")
     
     _, input_ext = os.path.splitext(input_file)
+    _, output_ext = os.path.splitext(output_file)
     
     # Zmienna przechowująca wczytane dane z pliku wejściowego
     data = None
@@ -79,6 +95,15 @@ def main():
         print("[INFO] Pomyślnie wczytano dane z pliku JSON do obiektu w pamięci.")
     else:
         print(f"[INFO] Funkcja wczytywania dla formatu {input_ext} nie jest jeszcze zaimplementowana.")
+
+    # Zapisywanie w zależności od rozszerzenia pliku wyjściowego
+    if data is not None:
+        if output_ext.lower() == '.json':
+            print("[INFO] Rozpoznano plik wyjściowy jako JSON. Rozpoczynam zapis...")
+            save_json(data, output_file)
+            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
+        else:
+            print(f"[INFO] Funkcja zapisu dla formatu {output_ext} nie jest jeszcze zaimplementowana.")
 
 if __name__ == "__main__":
     main()
