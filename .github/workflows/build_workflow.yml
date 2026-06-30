@@ -1,0 +1,41 @@
+name: Build Converter EXE
+
+on:
+  schedule:
+    # Uruchamia się automatycznie w każdą niedzielę (0) o godzinie 02:00
+    - cron: '0 2 * * 0'
+  push:
+    # Uruchamia się automatycznie po pushowaniu na mastera (lub maina)
+    branches: [ "master", "main" ]
+  workflow_dispatch:
+    # Pozwala na ręczne uruchomienie przez usera z poziomu panelu GitHub
+
+jobs:
+  build_exe:
+    # Ustawienie domyślnego serwera windows (najnowszy dostępny)
+    runs-on: windows-latest
+    
+    steps:
+      - name: Pobranie kodu repozytorium
+        uses: actions/checkout@v3
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Instalacja wymaganych komponentow przez PowerShell
+        shell: powershell
+        run: |
+          .\installResources.ps1
+
+      - name: Generowanie pliku .exe (PyInstaller)
+        shell: powershell
+        run: |
+          pyinstaller.exe --onefile --noconsole converter.py
+
+      - name: Przeslanie pliku .exe na repozytorium GitHub
+        uses: actions/upload-artifact@v3
+        with:
+          name: Converter-Program
+          path: dist/converter.exe
