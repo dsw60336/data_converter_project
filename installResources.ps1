@@ -1,2 +1,4 @@
-# Skrypt do instalacji zaleznosci pip
-# Tutaj beda dodawane komendy np. pip install <paczka>
+# Skrypt do instalacji zaleznosci pip dla projektu
+# Wykorzystywany lokalnie oraz przez Github Actions
+
+pip install PyYAML

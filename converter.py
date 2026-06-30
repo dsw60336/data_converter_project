@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import yaml
 
 # Wspierane formaty zgodnie z dokumentacją projektu
 SUPPORTED_EXTENSIONS = ['.xml', '.json', '.yml', '.yaml']
@@ -44,7 +45,6 @@ def parse_arguments():
 def load_json(file_path):
     """
     Wczytuje dane z pliku JSON i weryfikuje jego składnię.
-    Zwraca zdekodowany obiekt (np. słownik), lub kończy program w razie błędów.
     """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
@@ -76,6 +76,26 @@ def save_json(data, file_path):
         print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
         sys.exit(1)
 
+def load_yaml(file_path):
+    """
+    Wczytuje dane z pliku YAML i weryfikuje jego składnię.
+    """
+    try:
+        with open(file_path, 'r', encoding='utf-8') as file:
+            # Używamy safe_load dla bezpieczeństwa
+            data = yaml.safe_load(file)
+            return data
+    except yaml.YAMLError as e:
+        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem YAML.")
+        print(f"Szczegóły błędu:\n{e}")
+        sys.exit(1)
+    except FileNotFoundError:
+        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
+        sys.exit(1)
+
 def main():
     input_file, output_file = parse_arguments()
     print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
@@ -93,6 +113,10 @@ def main():
         print("[INFO] Rozpoznano plik wejściowy jako JSON. Rozpoczynam wczytywanie...")
         data = load_json(input_file)
         print("[INFO] Pomyślnie wczytano dane z pliku JSON do obiektu w pamięci.")
+    elif input_ext.lower() in ['.yml', '.yaml']:
+        print(f"[INFO] Rozpoznano plik wejściowy jako YAML ({input_ext}). Rozpoczynam wczytywanie...")
+        data = load_yaml(input_file)
+        print("[INFO] Pomyślnie wczytano dane z pliku YAML do obiektu w pamięci.")
     else:
         print(f"[INFO] Funkcja wczytywania dla formatu {input_ext} nie jest jeszcze zaimplementowana.")
 
