@@ -17,7 +17,7 @@ jobs:
     
     steps:
       - name: Pobranie kodu repozytorium
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Konfiguracja Pythona
         uses: actions/setup-python@v4
@@ -35,7 +35,7 @@ jobs:
           pyinstaller.exe --onefile --noconsole converter.py
 
       - name: Przeslanie pliku .exe na repozytorium GitHub
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: Converter-Program
           path: dist/converter.exe
