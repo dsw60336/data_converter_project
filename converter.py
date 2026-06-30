@@ -82,7 +82,6 @@ def load_yaml(file_path):
     """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
-            # Używamy safe_load dla bezpieczeństwa
             data = yaml.safe_load(file)
             return data
     except yaml.YAMLError as e:
@@ -94,6 +93,21 @@ def load_yaml(file_path):
         sys.exit(1)
     except Exception as e:
         print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
+        sys.exit(1)
+
+def save_yaml(data, file_path):
+    """
+    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie YAML.
+    """
+    try:
+        with open(file_path, 'w', encoding='utf-8') as file:
+            yaml.dump(data, file, default_flow_style=False, allow_unicode=True)
+    except IOError as e:
+        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
+        print(f"Szczegóły błędu: {e}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
         sys.exit(1)
 
 def main():
@@ -125,6 +139,10 @@ def main():
         if output_ext.lower() == '.json':
             print("[INFO] Rozpoznano plik wyjściowy jako JSON. Rozpoczynam zapis...")
             save_json(data, output_file)
+            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
+        elif output_ext.lower() in ['.yml', '.yaml']:
+            print(f"[INFO] Rozpoznano plik wyjściowy jako YAML ({output_ext}). Rozpoczynam zapis...")
+            save_yaml(data, output_file)
             print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
         else:
             print(f"[INFO] Funkcja zapisu dla formatu {output_ext} nie jest jeszcze zaimplementowana.")
