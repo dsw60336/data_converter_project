@@ -6,198 +6,192 @@ import yaml
 import xmltodict
 import xml.parsers.expat
 
+try:
+    from PyQt5.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLabel, QFileDialog, QMessageBox
+except ImportError:
+    pass  # Obsłużone później, jeśli ktoś uruchomi GUI bez PyQt5
+
 # Wspierane formaty zgodnie z dokumentacją projektu
 SUPPORTED_EXTENSIONS = ['.xml', '.json', '.yml', '.yaml']
 
-def parse_arguments():
-    """
-    Konfiguracja parsera argumentów wiersza poleceń.
-    Zwraca ścieżki do pliku wejściowego i wyjściowego.
-    """
-    parser = argparse.ArgumentParser(
-        description="Program do konwersji danych obsługujący formaty: .xml, .json i .yml (.yaml)"
-    )
-    parser.add_argument(
-        "input_file", 
-        help="Ścieżka do pliku wejściowego (np. plik.json)"
-    )
-    parser.add_argument(
-        "output_file", 
-        help="Ścieżka do pliku wyjściowego (np. plik.xml)"
-    )
-
-    args = parser.parse_args()
-
-    # Walidacja rozszerzeń
-    _, input_ext = os.path.splitext(args.input_file)
-    _, output_ext = os.path.splitext(args.output_file)
-
-    if input_ext.lower() not in SUPPORTED_EXTENSIONS:
-        print(f"[BŁĄD] Nieobsługiwany format pliku wejściowego: {input_ext}")
-        print(f"Obsługiwane formaty: {', '.join(SUPPORTED_EXTENSIONS)}")
-        sys.exit(1)
-
-    if output_ext.lower() not in SUPPORTED_EXTENSIONS:
-        print(f"[BŁĄD] Nieobsługiwany format pliku wyjściowego: {output_ext}")
-        print(f"Obsługiwane formaty: {', '.join(SUPPORTED_EXTENSIONS)}")
-        sys.exit(1)
-
-    return args.input_file, args.output_file
-
 def load_json(file_path):
-    """
-    Wczytuje dane z pliku JSON i weryfikuje jego składnię.
-    """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
-            return data
+            return json.load(file)
     except json.JSONDecodeError as e:
-        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem JSON.")
-        print(f"Szczegóły błędu: {e}")
-        sys.exit(1)
+        raise Exception(f"Plik {file_path} nie jest poprawnym plikiem JSON. Szczegóły: {e}")
     except FileNotFoundError:
-        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
-        sys.exit(1)
+        raise Exception(f"Nie znaleziono pliku: {file_path}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd odczytu pliku {file_path}: {e}")
 
 def save_json(data, file_path):
-    """
-    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie JSON.
-    """
     try:
         with open(file_path, 'w', encoding='utf-8') as file:
             json.dump(data, file, indent=4, ensure_ascii=False)
     except IOError as e:
-        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
-        print(f"Szczegóły błędu: {e}")
-        sys.exit(1)
+        raise Exception(f"Nie można zapisać danych do pliku {file_path}. Szczegóły: {e}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd zapisu do pliku {file_path}: {e}")
 
 def load_yaml(file_path):
-    """
-    Wczytuje dane z pliku YAML i weryfikuje jego składnię.
-    """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
-            data = yaml.safe_load(file)
-            return data
+            return yaml.safe_load(file)
     except yaml.YAMLError as e:
-        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem YAML.")
-        print(f"Szczegóły błędu:\n{e}")
-        sys.exit(1)
+        raise Exception(f"Plik {file_path} nie jest poprawnym plikiem YAML. Szczegóły: {e}")
     except FileNotFoundError:
-        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
-        sys.exit(1)
+        raise Exception(f"Nie znaleziono pliku: {file_path}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd odczytu pliku {file_path}: {e}")
 
 def save_yaml(data, file_path):
-    """
-    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie YAML.
-    """
     try:
         with open(file_path, 'w', encoding='utf-8') as file:
             yaml.dump(data, file, default_flow_style=False, allow_unicode=True)
     except IOError as e:
-        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
-        print(f"Szczegóły błędu: {e}")
-        sys.exit(1)
+        raise Exception(f"Nie można zapisać danych do pliku {file_path}. Szczegóły: {e}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd zapisu do pliku {file_path}: {e}")
 
 def load_xml(file_path):
-    """
-    Wczytuje dane z pliku XML i weryfikuje jego składnię.
-    """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
-            data = xmltodict.parse(file.read())
-            return data
+            return xmltodict.parse(file.read())
     except xml.parsers.expat.ExpatError as e:
-        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem XML.")
-        print(f"Szczegóły błędu: {e}")
-        sys.exit(1)
+        raise Exception(f"Plik {file_path} nie jest poprawnym plikiem XML. Szczegóły: {e}")
     except FileNotFoundError:
-        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
-        sys.exit(1)
+        raise Exception(f"Nie znaleziono pliku: {file_path}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd odczytu pliku {file_path}: {e}")
 
 def save_xml(data, file_path):
-    """
-    Zapisuje dane z obiektu (słownika/listy) do pliku w formacie XML.
-    Wymaga opakowania danych w jeden znacznik nadrzędny, jeśli struktura tego nie posiada.
-    """
     try:
-        # Zabezpieczenie struktury XML (wymagany dokładnie jeden węzeł główny)
         if not isinstance(data, dict) or len(data) != 1:
             xml_data = {'root': data}
         else:
             xml_data = data
-
         with open(file_path, 'w', encoding='utf-8') as file:
-            # pretty=True dba o wizualne ułożenie i wcięcia znaczników w pliku
             file.write(xmltodict.unparse(xml_data, pretty=True))
     except IOError as e:
-        print(f"[BŁĄD ZAPISU] Nie można zapisać danych do pliku {file_path}.")
-        print(f"Szczegóły błędu: {e}")
-        sys.exit(1)
+        raise Exception(f"Nie można zapisać danych do pliku {file_path}. Szczegóły: {e}")
     except Exception as e:
-        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
-        sys.exit(1)
+        raise Exception(f"Błąd zapisu do pliku {file_path}: {e}")
 
-def main():
-    input_file, output_file = parse_arguments()
-    print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
-    print(f"  - Plik wejściowy: {input_file}")
-    print(f"  - Plik wyjściowy: {output_file}")
-    
+def run_conversion(input_file, output_file):
+    """
+    Główna logika konwersji, oddzielona od interfejsu (zarówno CLI jak i GUI)
+    """
     _, input_ext = os.path.splitext(input_file)
     _, output_ext = os.path.splitext(output_file)
-    
-    # Zmienna przechowująca wczytane dane z pliku wejściowego
-    data = None
-    
-    # Wczytywanie w zależności od rozszerzenia pliku wejściowego
-    if input_ext.lower() == '.json':
-        print("[INFO] Rozpoznano plik wejściowy jako JSON. Rozpoczynam wczytywanie...")
-        data = load_json(input_file)
-        print("[INFO] Pomyślnie wczytano dane z pliku JSON do obiektu w pamięci.")
-    elif input_ext.lower() in ['.yml', '.yaml']:
-        print(f"[INFO] Rozpoznano plik wejściowy jako YAML ({input_ext}). Rozpoczynam wczytywanie...")
-        data = load_yaml(input_file)
-        print("[INFO] Pomyślnie wczytano dane z pliku YAML do obiektu w pamięci.")
-    elif input_ext.lower() == '.xml':
-        print("[INFO] Rozpoznano plik wejściowy jako XML. Rozpoczynam wczytywanie...")
-        data = load_xml(input_file)
-        print("[INFO] Pomyślnie wczytano dane z pliku XML do obiektu w pamięci.")
-    else:
-        print(f"[INFO] Funkcja wczytywania dla formatu {input_ext} nie jest jeszcze zaimplementowana.")
 
-    # Zapisywanie w zależności od rozszerzenia pliku wyjściowego
+    if input_ext.lower() not in SUPPORTED_EXTENSIONS:
+        raise Exception(f"Nieobsługiwany format pliku wejściowego: {input_ext}. Dozwolone: {SUPPORTED_EXTENSIONS}")
+    if output_ext.lower() not in SUPPORTED_EXTENSIONS:
+        raise Exception(f"Nieobsługiwany format pliku wyjściowego: {output_ext}. Dozwolone: {SUPPORTED_EXTENSIONS}")
+
+    data = None
+
+    if input_ext.lower() == '.json':
+        data = load_json(input_file)
+    elif input_ext.lower() in ['.yml', '.yaml']:
+        data = load_yaml(input_file)
+    elif input_ext.lower() == '.xml':
+        data = load_xml(input_file)
+
     if data is not None:
         if output_ext.lower() == '.json':
-            print("[INFO] Rozpoznano plik wyjściowy jako JSON. Rozpoczynam zapis...")
             save_json(data, output_file)
-            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
         elif output_ext.lower() in ['.yml', '.yaml']:
-            print(f"[INFO] Rozpoznano plik wyjściowy jako YAML ({output_ext}). Rozpoczynam zapis...")
             save_yaml(data, output_file)
-            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
         elif output_ext.lower() == '.xml':
-            print("[INFO] Rozpoznano plik wyjściowy jako XML. Rozpoczynam zapis...")
             save_xml(data, output_file)
-            print(f"[INFO] Pomyślnie zapisano dane do pliku: {output_file}")
-        else:
-            print(f"[INFO] Funkcja zapisu dla formatu {output_ext} nie jest jeszcze zaimplementowana.")
+
+def run_cli():
+    """Uruchamia program w trybie konsolowym (wiersz poleceń)."""
+    parser = argparse.ArgumentParser(description="Program do konwersji danych obsługujący formaty: .xml, .json i .yml (.yaml)")
+    parser.add_argument("input_file", help="Ścieżka do pliku wejściowego")
+    parser.add_argument("output_file", help="Ścieżka do pliku wyjściowego")
+    args = parser.parse_args()
+
+    try:
+        run_conversion(args.input_file, args.output_file)
+        print(f"[SUKCES] Pomyślnie przekonwertowano {args.input_file} na {args.output_file}")
+    except Exception as e:
+        print(f"[BŁĄD] {e}")
+        sys.exit(1)
+
+class ConverterWindow(QWidget):
+    """Klasa definiująca wygląd i logikę okna interfejsu graficznego (UI)."""
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Data Converter UI")
+        self.resize(450, 200)
+        
+        self.input_path = ""
+        self.output_path = ""
+        
+        layout = QVBoxLayout()
+        
+        self.lbl_input = QLabel("Plik wejściowy: Nie wybrano")
+        self.btn_input = QPushButton("Wybierz plik wejściowy")
+        self.btn_input.clicked.connect(self.select_input)
+        
+        self.lbl_output = QLabel("Plik wyjściowy: Nie wybrano")
+        self.btn_output = QPushButton("Wybierz plik wyjściowy")
+        self.btn_output.clicked.connect(self.select_output)
+        
+        self.btn_convert = QPushButton("Konwertuj dane")
+        self.btn_convert.setStyleSheet("font-weight: bold; padding: 10px;")
+        self.btn_convert.clicked.connect(self.convert)
+        
+        layout.addWidget(self.lbl_input)
+        layout.addWidget(self.btn_input)
+        layout.addSpacing(10)
+        layout.addWidget(self.lbl_output)
+        layout.addWidget(self.btn_output)
+        layout.addSpacing(20)
+        layout.addWidget(self.btn_convert)
+        
+        self.setLayout(layout)
+        
+    def select_input(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Wybierz plik wejściowy", "", "Supported Files (*.json *.yml *.yaml *.xml);;All Files (*.*)")
+        if path:
+            self.input_path = path
+            self.lbl_input.setText(f"Plik wejściowy: {path}")
+            
+    def select_output(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Zapisz jako (podaj rozszerzenie)", "", "JSON (*.json);;YAML (*.yml *.yaml);;XML (*.xml)")
+        if path:
+            self.output_path = path
+            self.lbl_output.setText(f"Plik wyjściowy: {path}")
+            
+    def convert(self):
+        if not self.input_path or not self.output_path:
+            QMessageBox.warning(self, "Ostrzeżenie", "Wybierz najpierw plik wejściowy i plik wyjściowy!")
+            return
+            
+        try:
+            run_conversion(self.input_path, self.output_path)
+            QMessageBox.information(self, "Sukces", f"Konwersja zakończona pomyślnie!\nZapisano do:\n{self.output_path}")
+        except Exception as e:
+            QMessageBox.critical(self, "Błąd Konwersji", str(e))
+
+def run_gui():
+    """Uruchamia program w trybie okienkowym (UI)."""
+    if 'PyQt5' not in sys.modules:
+        print("[BŁĄD] Biblioteka PyQt5 nie jest zainstalowana. Uruchom program z argumentami lub zainstaluj PyQt5.")
+        sys.exit(1)
+        
+    app = QApplication(sys.argv)
+    window = ConverterWindow()
+    window.show()
+    sys.exit(app.exec_())
 
 if __name__ == "__main__":
-    main()
+    # Jeżeli podano argumenty (więcej niż samą nazwę skryptu), odpalamy CLI
+    if len(sys.argv) > 1:
+        run_cli()
+    else:
+        run_gui()
