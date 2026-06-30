@@ -8,6 +8,7 @@ import xml.parsers.expat
 
 try:
     from PyQt5.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLabel, QFileDialog, QMessageBox
+    from PyQt5.QtCore import QThread, pyqtSignal
 except ImportError:
     pass  # Obsłużone później, jeśli ktoś uruchomi GUI bez PyQt5
 
@@ -107,6 +108,28 @@ def run_conversion(input_file, output_file):
         elif output_ext.lower() == '.xml':
             save_xml(data, output_file)
 
+
+class ConversionWorker(QThread):
+    """
+    Klasa obsługująca asynchroniczne wykonywanie konwersji w tle.
+    Chroni interfejs graficzny przed zacięciem podczas operacji I/O.
+    """
+    success = pyqtSignal(str)
+    error = pyqtSignal(str)
+
+    def __init__(self, input_file, output_file):
+        super().__init__()
+        self.input_file = input_file
+        self.output_file = output_file
+
+    def run(self):
+        try:
+            run_conversion(self.input_file, self.output_file)
+            self.success.emit(f"Konwersja zakończona pomyślnie!\nZapisano do:\n{self.output_file}")
+        except Exception as e:
+            self.error.emit(str(e))
+
+
 def run_cli():
     """Uruchamia program w trybie konsolowym (wiersz poleceń)."""
     parser = argparse.ArgumentParser(description="Program do konwersji danych obsługujący formaty: .xml, .json i .yml (.yaml)")
@@ -121,15 +144,17 @@ def run_cli():
         print(f"[BŁĄD] {e}")
         sys.exit(1)
 
+
 class ConverterWindow(QWidget):
     """Klasa definiująca wygląd i logikę okna interfejsu graficznego (UI)."""
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Data Converter UI")
+        self.setWindowTitle("Data Converter UI - Asynchroniczny")
         self.resize(450, 200)
         
         self.input_path = ""
         self.output_path = ""
+        self.worker = None
         
         layout = QVBoxLayout()
         
@@ -143,7 +168,7 @@ class ConverterWindow(QWidget):
         
         self.btn_convert = QPushButton("Konwertuj dane")
         self.btn_convert.setStyleSheet("font-weight: bold; padding: 10px;")
-        self.btn_convert.clicked.connect(self.convert)
+        self.btn_convert.clicked.connect(self.start_conversion)
         
         layout.addWidget(self.lbl_input)
         layout.addWidget(self.btn_input)
@@ -167,16 +192,31 @@ class ConverterWindow(QWidget):
             self.output_path = path
             self.lbl_output.setText(f"Plik wyjściowy: {path}")
             
-    def convert(self):
+    def start_conversion(self):
         if not self.input_path or not self.output_path:
             QMessageBox.warning(self, "Ostrzeżenie", "Wybierz najpierw plik wejściowy i plik wyjściowy!")
             return
-            
-        try:
-            run_conversion(self.input_path, self.output_path)
-            QMessageBox.information(self, "Sukces", f"Konwersja zakończona pomyślnie!\nZapisano do:\n{self.output_path}")
-        except Exception as e:
-            QMessageBox.critical(self, "Błąd Konwersji", str(e))
+        
+        # Zabezpieczenie przycisku podczas pracy wielowątkowej
+        self.btn_convert.setEnabled(False)
+        self.btn_convert.setText("Konwertowanie...")
+        
+        # Konfiguracja i uruchomienie wątku w tle
+        self.worker = ConversionWorker(self.input_path, self.output_path)
+        self.worker.success.connect(self.on_conversion_success)
+        self.worker.error.connect(self.on_conversion_error)
+        self.worker.start()
+        
+    def on_conversion_success(self, message):
+        self.btn_convert.setEnabled(True)
+        self.btn_convert.setText("Konwertuj dane")
+        QMessageBox.information(self, "Sukces", message)
+
+    def on_conversion_error(self, message):
+        self.btn_convert.setEnabled(True)
+        self.btn_convert.setText("Konwertuj dane")
+        QMessageBox.critical(self, "Błąd Konwersji", message)
+
 
 def run_gui():
     """Uruchamia program w trybie okienkowym (UI)."""
@@ -190,7 +230,6 @@ def run_gui():
     sys.exit(app.exec_())
 
 if __name__ == "__main__":
-    # Jeżeli podano argumenty (więcej niż samą nazwę skryptu), odpalamy CLI
     if len(sys.argv) > 1:
         run_cli()
     else:
