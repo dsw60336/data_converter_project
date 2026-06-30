@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 # Wspierane formaty zgodnie z dokumentacją projektu
 SUPPORTED_EXTENSIONS = ['.xml', '.json', '.yml', '.yaml']
@@ -40,11 +41,44 @@ def parse_arguments():
 
     return args.input_file, args.output_file
 
+def load_json(file_path):
+    """
+    Wczytuje dane z pliku JSON i weryfikuje jego składnię.
+    Zwraca zdekodowany obiekt (np. słownik), lub kończy program w razie błędów.
+    """
+    try:
+        with open(file_path, 'r', encoding='utf-8') as file:
+            data = json.load(file)
+            return data
+    except json.JSONDecodeError as e:
+        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem JSON.")
+        print(f"Szczegóły błędu: {e}")
+        sys.exit(1)
+    except FileNotFoundError:
+        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
+        sys.exit(1)
+
 def main():
     input_file, output_file = parse_arguments()
     print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
     print(f"  - Plik wejściowy: {input_file}")
     print(f"  - Plik wyjściowy: {output_file}")
+    
+    _, input_ext = os.path.splitext(input_file)
+    
+    # Zmienna przechowująca wczytane dane z pliku wejściowego
+    data = None
+    
+    # Wczytywanie w zależności od rozszerzenia pliku wejściowego
+    if input_ext.lower() == '.json':
+        print("[INFO] Rozpoznano plik wejściowy jako JSON. Rozpoczynam wczytywanie...")
+        data = load_json(input_file)
+        print("[INFO] Pomyślnie wczytano dane z pliku JSON do obiektu w pamięci.")
+    else:
+        print(f"[INFO] Funkcja wczytywania dla formatu {input_ext} nie jest jeszcze zaimplementowana.")
 
 if __name__ == "__main__":
     main()

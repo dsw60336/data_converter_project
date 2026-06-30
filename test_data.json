@@ -1,0 +1,5 @@
+{
+  "project": "Data Converter",
+  "version": 1.0,
+  "tasks": ["Task0", "Task1", "Task2"]
+}
