@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <project>Data Converter</project>
+    <version>1.0</version>
+    <tasks>
+        <task>Task0</task>
+        <task>Task1</task>
+        <task>Task2</task>
+        <task>Task3</task>
+        <task>Task4</task>
+        <task>Task5</task>
+        <task>Task6</task>
+    </tasks>
+</root>

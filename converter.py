@@ -3,6 +3,8 @@ import os
 import sys
 import json
 import yaml
+import xmltodict
+import xml.parsers.expat
 
 # Wspierane formaty zgodnie z dokumentacją projektu
 SUPPORTED_EXTENSIONS = ['.xml', '.json', '.yml', '.yaml']
@@ -110,6 +112,25 @@ def save_yaml(data, file_path):
         print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas zapisu do pliku {file_path}: {e}")
         sys.exit(1)
 
+def load_xml(file_path):
+    """
+    Wczytuje dane z pliku XML i weryfikuje jego składnię.
+    """
+    try:
+        with open(file_path, 'r', encoding='utf-8') as file:
+            data = xmltodict.parse(file.read())
+            return data
+    except xml.parsers.expat.ExpatError as e:
+        print(f"[BŁĄD SKŁADNI] Plik {file_path} nie jest poprawnym plikiem XML.")
+        print(f"Szczegóły błędu: {e}")
+        sys.exit(1)
+    except FileNotFoundError:
+        print(f"[BŁĄD] Nie znaleziono pliku: {file_path}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"[BŁĄD] Wystąpił nieoczekiwany błąd podczas odczytu pliku {file_path}: {e}")
+        sys.exit(1)
+
 def main():
     input_file, output_file = parse_arguments()
     print("[INFO] Sukces! Pomyślnie sparsowano argumenty:")
@@ -131,6 +152,10 @@ def main():
         print(f"[INFO] Rozpoznano plik wejściowy jako YAML ({input_ext}). Rozpoczynam wczytywanie...")
         data = load_yaml(input_file)
         print("[INFO] Pomyślnie wczytano dane z pliku YAML do obiektu w pamięci.")
+    elif input_ext.lower() == '.xml':
+        print("[INFO] Rozpoznano plik wejściowy jako XML. Rozpoczynam wczytywanie...")
+        data = load_xml(input_file)
+        print("[INFO] Pomyślnie wczytano dane z pliku XML do obiektu w pamięci.")
     else:
         print(f"[INFO] Funkcja wczytywania dla formatu {input_ext} nie jest jeszcze zaimplementowana.")
 

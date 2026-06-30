@@ -2,3 +2,4 @@
 # Wykorzystywany lokalnie oraz przez Github Actions
 
 pip install PyYAML
+pip install xmltodict
